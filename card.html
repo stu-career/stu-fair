@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電子集點卡｜2027 樹德科大就業博覽會</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#45b4e6;--ink:#2b2b38;--coral:#ff7b5c;--rose:#ee6f8a;--mint:#8fd3b6;--cream:#fff6e6;--blue:#3f7fd6;--yellow:#ffd45c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:460px;margin:0 auto;padding:18px 16px 40px}
+header{text-align:center;color:#fff;margin:6px 0 16px}
+header small{display:block;font-weight:700;opacity:.9}
+header h1{margin:2px 0 0;font-size:28px;font-weight:900;text-shadow:0 3px 0 rgb(0 0 0/.18)}
+.card{background:var(--cream);border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:20px;margin-bottom:18px}
+.muted{color:#6b6b78;font-size:14px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input{width:100%;font:inherit;font-size:17px;padding:12px;border:2px solid var(--ink);border-radius:10px;background:#fff}
+button{font:inherit;font-weight:900;font-size:17px;min-height:48px;border:3px solid var(--ink);border-radius:999px;background:var(--coral);color:#fff;padding:10px 22px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.ghost{background:#fff;color:var(--ink)}
+button.big{display:block;width:100%;font-size:20px;min-height:60px}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.who b{font-size:20px}
+#flash{border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:18px;margin-bottom:18px;text-align:center;font-weight:900;font-size:22px;background:#fff}
+#flash.ok{background:#3fb68b;color:#fff;animation:pop .5s ease-out}
+#flash.dup{background:var(--yellow)}
+#flash.bad{background:var(--rose);color:#fff}
+#flash small{display:block;font-size:15px;font-weight:700;margin-top:4px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.sidbig{font:34px Anton,sans-serif;letter-spacing:1px;color:var(--blue);text-align:center;margin:6px 0 0}
+.stamps{display:flex;justify-content:center;gap:14px;margin:8px 0 14px}
+.st{width:76px;height:76px;border-radius:50%;border:3px dashed var(--ink);display:grid;place-items:center;font-weight:900;font-size:13px;text-align:center;line-height:1.2;padding:6px;background:#fff}
+.st.on{border-style:solid;background:var(--rose);color:#fff;transform:rotate(-10deg);animation:stamp .4s ease-out}
+@keyframes stamp{from{transform:scale(1.6) rotate(-10deg);opacity:0}}
+.st .n{font:22px Anton,sans-serif;display:block}
+.rules{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.rules li{display:flex;gap:8px;align-items:center;font-weight:700}
+.rules li::before{content:"○";width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--ink);font-size:12px;flex:none}
+.rules li.ok::before{content:"✓";background:var(--mint)}
+.log{list-style:none;padding:0;margin:10px 0 0;font-size:15px}
+.log li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed #cdbfa3}
+.log b{font-family:Anton,sans-serif;color:var(--blue);min-width:2.2ch}
+.done{background:var(--yellow);border-radius:14px;padding:14px;text-align:center;font-weight:900;margin-top:12px}
+.done .tk{font-size:34px;font-weight:900;display:block;color:var(--rose)}
+.done small{font-weight:700;font-size:14px}
+#err{display:none;background:#fff;border:3px solid var(--rose);color:var(--rose);border-radius:12px;padding:12px;font-weight:700;margin-bottom:14px}
+#loading{text-align:center;color:#fff;font-weight:900;padding:40px 0}
+.closed{background:#fff;border:2px dashed var(--ink);border-radius:10px;padding:8px 12px;font-weight:700;text-align:center;margin-top:10px}
+#gbtn{display:flex;justify-content:center;margin:14px 0 4px;min-height:44px}
+#scan{position:fixed;inset:0;background:#000;z-index:10;display:none;flex-direction:column}
+#scan.on{display:flex}
+#scan video{flex:1;width:100%;object-fit:cover;min-height:0}
+#scan .frame{position:absolute;left:50%;top:45%;width:min(70vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 2000px rgb(0 0 0/.35)}
+#scan .bar{padding:16px;display:flex;flex-direction:column;gap:10px;background:#111;color:#fff;text-align:center}
+#scan .bar p{margin:0;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><small>2027 樹德科技大學 就業博覽會</small><h1>電子集點卡</h1></header>
+<div id="err"></div>
+<div id="loading">讀取中…</div>
+
+<div id="login" class="card" hidden>
+<h2 style="margin:0 0 4px">請用學校帳號登入</h2>
+<p class="muted" style="margin:0">按下面的按鈕，選擇你的學校帳號（s＋學號@stu.edu.tw）。同一支手機登入一次就好。</p>
+<div id="gbtn"></div>
+<p class="muted" id="inapp" hidden>你現在是在 App 內建的瀏覽器裡，Google 可能不允許登入。請按右上角「⋯」，選擇「用 Safari 開啟」或「用 Chrome 開啟」。</p>
+</div>
+
+<div id="reg" class="card" hidden>
+<h2 style="margin:0 0 4px">第一次使用，請先登記</h2>
+<p class="muted" id="regEmail"></p>
+<p class="muted">一個學號只能綁定一個帳號。領獎時需出示學生證，資料請填正確。</p>
+<p class="muted" id="regScan" hidden>登記完成後，會自動幫你蓋剛剛掃的攤位。</p>
+<form id="regForm">
+<label for="sid">學號</label><input id="sid" inputmode="numeric" autocomplete="off" required><p class="muted" id="sidNote" hidden>已從學校帳號自動帶入，不需修改。</p>
+<label for="nm">姓名</label><input id="nm" autocomplete="name" required>
+<label for="dp">系所</label><input id="dp" placeholder="例：企業管理系" required>
+<p style="margin-top:16px"><button type="submit" id="regBtn">完成登記</button></p>
+</form>
+</div>
+
+<div id="flash" hidden></div>
+<div id="main" hidden>
+<div class="card">
+<div class="who"><b id="who"></b><span class="muted" id="whoDept"></span></div>
+<div class="sidbig" id="whoSid"></div>
+<p style="margin:14px 0 0"><button class="big" id="scanBtn" type="button">📷 掃描攤位 QR Code</button></p>
+<p class="muted" style="text-align:center;margin:8px 0 0">和企業交流後，把鏡頭對準攤位上的 QR Code，就會自動蓋章</p>
+<div id="closed" class="closed" hidden>集點尚未開放，活動當天開放後即可蓋章。</div>
+</div>
+
+<div class="card">
+<div class="stamps" id="stamps"></div>
+<ul class="rules" id="rules"></ul>
+<ul class="log" id="log"></ul>
+<div id="done"></div>
+<p style="text-align:center;margin:14px 0 0"><button class="ghost" id="rf">↻ 更新集點紀錄</button></p>
+</div>
+<p class="muted" style="text-align:center;color:#fff">登入帳號：<span id="meEmail"></span>　<a href="#" id="logout" style="color:#fff">換帳號</a></p>
+</div>
+</div>
+
+<div id="scan" role="dialog" aria-label="掃描攤位 QR Code">
+<video id="vid" playsinline muted></video>
+<div class="frame"></div>
+<div class="bar"><p id="scanMsg">把攤位上的 QR Code 放進框框裡</p><button class="ghost" id="scanClose" type="button">取消</button></div>
+</div>
+<input type="file" id="shot" accept="image/*" capture="environment" hidden>
+<canvas id="cv" hidden></canvas>
+
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TK="stuFairToken";
+let ME=null,tok=null,pending="";
+
+// 在 LINE 裡開啟時，自動改用手機預設瀏覽器
+if(/\bLine\//i.test(navigator.userAgent)&&!/openExternalBrowser=1/.test(location.search)){
+  location.replace(location.href+(location.search?"&":"?")+"openExternalBrowser=1");
+}
+if(/FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent))$("inapp").hidden=false;
+
+const q=new URLSearchParams(location.search);
+const m0=/^([0-9]{1,3}\.[0-9]{6,12}\.[0-9a-f]{16})$/.exec(q.get("s")||"");
+if(m0){pending=m0[1];history.replaceState(null,"",location.pathname)}
+
+function loadTok(){try{const o=JSON.parse(localStorage.getItem(TK)||"null");if(o&&o.exp>Date.now()+60000)return o.t}catch(e){}return null}
+function saveTok(t){try{const p=JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));localStorage.setItem(TK,JSON.stringify({t,exp:p.exp*1000}))}catch(e){}}
+function clearTok(){try{localStorage.removeItem(TK)}catch(e){}tok=null}
+
+async function api(body){
+  const r=await fetch(window.FAIR.API,{method:"POST",body:JSON.stringify(Object.assign({t:tok},body)),credentials:"omit"});
+  const d=await r.json();
+  if(!d.ok){if(d.msg==="LOGIN"){clearTok();showLogin();throw new Error("請重新登入")}throw new Error(d.msg||"發生錯誤")}
+  return d;
+}
+function err(e){$("err").textContent=(e&&e.message)||String(e);$("err").style.display="block";$("loading").hidden=true}
+function flash(t,c,sub){const f=$("flash");f.className=c||"";f.innerHTML=(c==="ok"?"✓ ":"")+esc(t)+(sub?"<small>"+esc(sub)+"</small>":"");f.hidden=false;scrollTo(0,0)}
+
+function showLogin(){
+  $("loading").hidden=true;$("main").hidden=true;$("reg").hidden=true;$("login").hidden=false;
+  const go=()=>{
+    if(!window.google||!google.accounts){setTimeout(go,200);return}
+    google.accounts.id.initialize({client_id:window.FAIR.CLIENT_ID,callback:onCred,auto_select:true,hd:window.FAIR.DOMAIN,itp_support:true,use_fedcm_for_prompt:true});
+    google.accounts.id.renderButton($("gbtn"),{theme:"filled_blue",size:"large",shape:"pill",text:"signin_with",locale:"zh-TW",width:280});
+    google.accounts.id.prompt();
+  };go();
+}
+function onCred(r){tok=r.credential;saveTok(tok);$("login").hidden=true;$("loading").hidden=false;boot()}
+
+function render(d){
+  const r=d.rules,need=r.need,s=d.stamps;
+  let h="";for(let i=0;i<need;i++){const x=s[i];h+=x?'<div class="st on"><span><span class="n">'+x.booth+'</span>'+(x.area==="1F"?"1 樓":"B1")+'</span></div>':'<div class="st">蓋章處</div>'}
+  $("stamps").innerHTML=h;
+  $("rules").innerHTML='<li class="'+(r.count>=need?"ok":"")+'">交流 '+need+' 家企業（目前 '+r.count+' 家）</li><li class="'+(r.has1F?"ok":"")+'">至少一家在 1 樓（1–15 號）</li><li class="'+(r.hasB1?"ok":"")+'">至少一家在 B1（16–47 號）</li>';
+  $("log").innerHTML=s.map(x=>'<li><b>'+x.booth+'</b><span style="flex:1">'+esc(x.name)+'</span><span class="muted">'+esc(x.time)+'</span></li>').join("");
+  const z=d.prize;
+  $("done").innerHTML=z?(z.claimed?'<div class="done">已領獎：'+esc(z.level)+'・'+esc(z.item)+'</div>'
+      :'<div class="done">🎉 恭喜中獎！<span class="tk">'+esc(z.level)+'</span>'+esc(z.item)+'<br><small>請帶學生證到服務台領獎。</small></div>')
+    :(r.ok?'<div class="done">集點完成！已取得抽獎資格 🎉<br><small>14:00 在主舞台開獎，記得到場！</small></div>':"");
+  $("closed").hidden=!!d.open;
+}
+async function doStamp(s){
+  flash("蓋章中…","",null);
+  try{const r=await api({action:"stampBooth",s});flash(r.msg,r.stamped?"ok":"dup",r.name);render(r);if(r.stamped&&navigator.vibrate)navigator.vibrate(120)}
+  catch(x){flash(x.message,"bad",null)}
+}
+function start(d){
+  ME=d;$("loading").hidden=true;$("login").hidden=true;
+  if(!d.registered){
+    $("reg").hidden=false;$("regScan").hidden=!pending;$("regEmail").textContent="登入帳號："+d.email;
+    if(d.autoSid){$("sid").value=d.autoSid;$("sid").readOnly=true;$("sidNote").hidden=false}
+    return;
+  }
+  $("reg").hidden=true;$("main").hidden=false;
+  $("who").textContent=d.name;$("whoDept").textContent=d.dept;$("whoSid").textContent=d.sid;$("meEmail").textContent=d.email;
+  render(d);
+  if(pending){const s=pending;pending="";doStamp(s)}
+}
+async function boot(){try{start(await api({action:"me"}))}catch(e){if(tok)err(e)}}
+
+$("regForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("regBtn").disabled=true;$("err").style.display="none";
+  try{start(await api({action:"register",sid:$("sid").value,name:$("nm").value,dept:$("dp").value}))}
+  catch(x){err(x);$("regBtn").disabled=false}
+});
+$("rf").addEventListener("click",async()=>{$("rf").disabled=true;try{render(await api({action:"refresh"}))}catch(x){err(x)}$("rf").disabled=false});
+$("logout").addEventListener("click",e=>{e.preventDefault();clearTok();try{google.accounts.id.disableAutoSelect()}catch(x){}location.reload()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME&&ME.registered&&tok)api({action:"refresh"}).then(render).catch(()=>{})});
+
+// 掃描
+function codeOf(t){const m=/[?&]s=([0-9]{1,3}\.[0-9]{6,12}\.[0-9a-f]{16})/.exec(t)||/^([0-9]{1,3}\.[0-9]{6,12}\.[0-9a-f]{16})$/.exec(t);return m?m[1]:""}
+let stream=null,raf=0;
+function stopScan(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}$("scan").classList.remove("on")}
+async function startScan(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});
+  }catch(e){$("shot").value="";$("shot").click();return}
+  const v=$("vid");v.srcObject=stream;$("scan").classList.add("on");$("scanMsg").textContent="把攤位上的 QR Code 放進框框裡";
+  await v.play().catch(()=>{});
+  const c=$("cv"),g=c.getContext("2d",{willReadFrequently:true});
+  const tick=()=>{
+    if(!stream)return;
+    if(v.readyState>=2){
+      const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+      g.drawImage(v,0,0,c.width,c.height);
+      const r=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"dontInvert"});
+      if(r&&r.data){const s=codeOf(r.data);if(s){stopScan();doStamp(s);return}$("scanMsg").textContent="這不是攤位的集點 QR Code"}
+    }
+    raf=requestAnimationFrame(tick);
+  };tick();
+}
+$("scanBtn").addEventListener("click",startScan);
+$("scanClose").addEventListener("click",stopScan);
+async function readFile(f){
+  let src;try{src=await createImageBitmap(f)}catch(e){src=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(f)})}
+  const W=src.width,H=src.height,c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
+  for(const [x,y,cs] of [[0,0,1],[.15,.15,.7],[.25,.25,.5]])for(const t of [1000,1500,700,2200]){
+    const sw=W*cs,sh=H*cs,k=Math.min(1,t/Math.max(sw,sh));c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+    g.drawImage(src,W*x,H*y,sw,sh,0,0,c.width,c.height);
+    const r=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"dontInvert"});
+    if(r&&r.data)return r.data;
+  }
+  return null;
+}
+$("shot").addEventListener("change",async()=>{
+  const f=$("shot").files[0];if(!f)return;flash("讀取 QR Code 中…","",null);
+  const t=await readFile(f).catch(()=>null);
+  if(!t){flash("看不到 QR Code，請靠近一點、拍清楚再試一次","bad",null);return}
+  const s=codeOf(t);if(!s){flash("這不是攤位的集點 QR Code","bad",null);return}
+  doStamp(s);
+});
+
+tok=loadTok();
+if(tok)boot();else showLogin();
+}
+</script>
+</body>
+</html>

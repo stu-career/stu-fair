@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>服務台｜2027 樹德科大就業博覽會</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#45b4e6;--ink:#2b2b38;--coral:#ff7b5c;--rose:#ee6f8a;--mint:#3fb68b;--cream:#fff6e6;--yellow:#ffd45c;--blue:#3f7fd6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+header{grid-column:1/-1;color:#fff;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:24px;font-weight:900}
+.card{background:var(--cream);border:3px solid #000;border-radius:16px;padding:16px}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;font:inherit;font-size:18px;padding:10px 12px;border:2px solid var(--ink);border-radius:10px}
+button{font:inherit;font-weight:900;min-height:48px;border:3px solid var(--ink);border-radius:12px;background:var(--coral);color:#fff;padding:8px 18px;cursor:pointer}
+button:disabled{background:#bbb;cursor:default}
+#res h2{margin:0;font-size:26px}
+.sid{font:22px Anton,sans-serif;color:var(--blue)}
+.rules{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px;font-weight:700}
+.rules li::before{content:"✕ ";color:var(--rose)}
+.rules li.ok::before{content:"✓ ";color:var(--mint)}
+table{width:100%;border-collapse:collapse;margin:8px 0 14px}
+td{padding:6px 4px;border-bottom:1px dashed #cdbfa3}
+td:first-child{font:18px Anton,sans-serif;color:var(--blue);width:3em}
+.big{display:block;width:100%;font-size:22px;min-height:64px;border-radius:14px}
+.verdict{border-radius:12px;padding:12px;font-weight:900;font-size:20px;text-align:center;margin:10px 0}
+.verdict.ok{background:var(--mint);color:#fff}.verdict.no{background:var(--rose);color:#fff}.verdict.done{background:var(--yellow)}
+.tk{font:54px Anton,sans-serif;display:block}
+.muted{color:#6b6b78;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>服務台・集點查詢與領獎</h1><span class="muted" style="color:#ddd">發獎前請核對學生證</span></header>
+<div class="card">
+<h2 style="margin:0 0 4px;font-size:20px">輸入學號查詢</h2>
+<p class="muted" style="margin:0">學生的電子集點卡上有學號。可以查集點進度，也可以辦理中獎領獎。</p>
+<form id="f"><input id="sid" placeholder="學號" inputmode="numeric" autocomplete="off" aria-label="學號"><button>查詢</button></form>
+<p class="muted" id="msg"></p>
+</div>
+<div class="card" id="res"><p class="muted">查詢結果會顯示在這裡。</p></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+var P=(function(){const q=new URLSearchParams(location.search);return{b:q.get("b")||"",k:q.get("k")||""}})();
+
+(function(){
+const $=id=>document.getElementById(id);
+const K=P.k;
+let busy=false,last="",cur=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(body){const r=await fetch(window.FAIR.API,{method:"POST",body:JSON.stringify(Object.assign({k:K},body)),credentials:"omit"});return r.json()}
+
+function show(r){
+  if(!r.ok){$("res").innerHTML='<div class="verdict no">'+esc(r.msg)+'</div>';cur=null;return}
+  cur=r;const u=r.rules,z=r.prize;
+  let verdict;
+  if(z)verdict=z.claimed?'<div class="verdict done">已領獎：'+esc(z.level)+'・'+esc(z.item)+'<small style="display:block;font-size:15px">領獎時間 '+esc(z.claimed)+'</small></div>'
+                       :'<div class="verdict ok">🎉 中獎：'+esc(z.level)+'・'+esc(z.item)+'</div>';
+  else verdict=u.ok?'<div class="verdict ok">集點完成，已自動取得抽獎資格</div>':'<div class="verdict no">尚未完成集點</div>';
+  $("res").innerHTML='<h2>'+esc(r.name)+'</h2><span class="sid">'+esc(r.sid)+'</span> <span class="muted">'+esc(r.dept)+'</span>'+verdict+
+   '<ul class="rules"><li class="'+(u.count>=u.need?"ok":"")+'">已交流 '+u.count+' 家（需 '+u.need+' 家）</li><li class="'+(u.has1F?"ok":"")+'">含 1 樓攤位</li><li class="'+(u.hasB1?"ok":"")+'">含 B1 攤位</li></ul>'+
+   '<table>'+r.stamps.map(s=>'<tr><td>'+s.booth+'</td><td>'+esc(s.name)+'</td><td class="muted">'+s.time+'</td></tr>').join("")+'</table>'+
+   (z&&!z.claimed?'<button class="big" id="go">已核對學生證，發放獎品</button>':"");
+  const g=$("go");if(g)g.addEventListener("click",claim);
+}
+async function claim(){
+  const g=$("go");g.disabled=true;g.textContent="處理中…";
+  try{const r=await api({action:"claim",sid:cur.sid});
+    if(r.ok){cur.prize.claimed=r.claimed;show(cur)}else{$("msg").textContent=r.msg;g.disabled=false;g.textContent="已核對學生證，發放獎品"}
+  }catch(e){$("msg").textContent="網路錯誤，請再試一次";g.disabled=false}
+}
+async function look(body){busy=true;$("msg").textContent="查詢中…";
+  try{show(await api(Object.assign({action:"lookup"},body)));$("msg").textContent=""}
+  catch(e){$("msg").textContent="網路錯誤，請再試一次"}busy=false}
+$("f").addEventListener("submit",e=>{e.preventDefault();const s=$("sid").value.trim();if(s)look({sid:s})});
+if(!K){$("res").innerHTML='<div class="verdict no">連結不完整，請用主辦單位提供的服務台連結開啟</div>';return}
+})();
+</script>
+</body>
+</html>
